@@ -7,7 +7,6 @@ import { addItem } from './CartSlice';
 function ProductList({ onHomeClick }) {
     const [showCart, setShowCart] = useState(false);
     const [showPlants, setShowPlants] = useState(false);
-    const [addedItems, setAddedItems] = useState({});
 
     const dispatch = useDispatch();
     const cartItems = useSelector(state => state.cart.items);
@@ -262,11 +261,9 @@ function ProductList({ onHomeClick }) {
         setShowCart(false);
     };
 
-    const handleAddToCart = (plant) => {
-        dispatch(addItem(plant));
-        setAddedItems(prev => ({ ...prev, [plant.name]: true }));
-    };
-
+const handleAddToCart = (plant) => {
+    dispatch(addItem(plant));
+};
     return (
         <div>
             <div className="navbar" style={styleObj}>
@@ -305,13 +302,12 @@ function ProductList({ onHomeClick }) {
                                         <h3>{plant.name}</h3>
                                         <p style={{ fontSize: '14px' }}>{plant.description}</p>
                                         <p style={{ fontWeight: 'bold' }}>{plant.cost}</p>
-                                        <button
-                                            onClick={() => handleAddToCart(plant)}
-                                            disabled={addedItems[plant.name]}
-                                        >
-                                            {addedItems[plant.name] ? 'Added to Cart' : 'Add to Cart'}
-                                        </button>
-                                    </div>
+<button
+    onClick={() => handleAddToCart(plant)}
+    disabled={cartItems.some(item => item.name === plant.name)}
+>
+    {cartItems.some(item => item.name === plant.name) ? 'Added to Cart' : 'Add to Cart'}
+</button>                                    </div>
                                 ))}
                             </div>
                         </div>
