@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import './ProductList.css'
 import CartItem from './CartItem';
@@ -7,10 +7,21 @@ import { addItem } from './CartSlice';
 function ProductList({ onHomeClick }) {
     const [showCart, setShowCart] = useState(false);
     const [showPlants, setShowPlants] = useState(false);
+    const [addedToCart, setAddedToCart] = useState({});
 
     const dispatch = useDispatch();
     const cartItems = useSelector(state => state.cart.items);
     const totalQuantity = cartItems.reduce((total, item) => total + item.quantity, 0);
+
+    // Keep addedToCart in sync with the actual Redux cart,
+    // so a deleted item becomes addable again automatically.
+    useEffect(() => {
+        const syncedState = {};
+        cartItems.forEach(item => {
+            syncedState[item.name] = true;
+        });
+        setAddedToCart(syncedState);
+    }, [cartItems]);
 
     const plantsArray = [
         {
@@ -261,9 +272,14 @@ function ProductList({ onHomeClick }) {
         setShowCart(false);
     };
 
-const handleAddToCart = (plant) => {
-    dispatch(addItem(plant));
-};
+    const handleAddToCart = (product) => {
+        dispatch(addItem(product));
+        setAddedToCart((prevState) => ({
+            ...prevState,
+            [product.name]: true,
+        }));
+    };
+
     return (
         <div>
             <div className="navbar" style={styleObj}>
@@ -292,22 +308,30 @@ const handleAddToCart = (plant) => {
             </div>
             {!showCart ? (
                 <div className="product-grid">
-                    {plantsArray.map((categoryObj, catIndex) => (
-                        <div key={catIndex}>
-                            <h1 style={{ textAlign: 'center' }}>{categoryObj.category}</h1>
-                            <div className="product-list" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '20px' }}>
-                                {categoryObj.plants.map((plant, index) => (
-                                    <div className="product-card" style={{ width: '250px', border: '1px solid #ddd', borderRadius: '8px', padding: '15px', textAlign: 'center' }} key={index}>
-                                        <img src={plant.image} alt={plant.name} style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '6px' }} />
-                                        <h3>{plant.name}</h3>
-                                        <p style={{ fontSize: '14px' }}>{plant.description}</p>
-                                        <p style={{ fontWeight: 'bold' }}>{plant.cost}</p>
-<button
-    onClick={() => handleAddToCart(plant)}
-    disabled={cartItems.some(item => item.name === plant.name)}
->
-    {cartItems.some(item => item.name === plant.name) ? 'Added to Cart' : 'Add to Cart'}
-</button>                                    </div>
+                    {plantsArray.map((category, index) => (
+                        <div key={index}>
+                            <h1>
+                                <div>{category.category}</div>
+                            </h1>
+                            <div className="product-list">
+                                {category.plants.map((plant, plantIndex) => (
+                                    <div className="product-card" key={plantIndex}>
+                                        <img
+                                            className="product-image"
+                                            src={plant.image}
+                                            alt={plant.name}
+                                        />
+                                        <div className="product-title">{plant.name}</div>
+                                        <div className="product-description">{plant.description}</div>
+                                        <div className="product-cost">{plant.cost}</div>
+                                        <button
+                                            className="product-button"
+                                            onClick={() => handleAddToCart(plant)}
+                                            disabled={addedToCart[plant.name]}
+                                        >
+                                            {addedToCart[plant.name] ? 'Added to Cart' : 'Add to Cart'}
+                                        </button>
+                                    </div>
                                 ))}
                             </div>
                         </div>
